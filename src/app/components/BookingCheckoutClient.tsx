@@ -8,6 +8,7 @@ import {
   type DbEvent,
   type DbTypeTicket,
 } from "@/lib/supabase";
+import Image from "next/image";
 
 interface BookingCheckoutClientProps {
   event: DbEvent;
@@ -103,7 +104,7 @@ export function BookingCheckoutClient({ event }: BookingCheckoutClientProps) {
             ← Retour au catalogue
           </Link>
           <span className="text-xs font-bold uppercase tracking-wider text-[#d49b24]">
-            Paiement Mobile Money · Lomé
+            Paiement Mobile Money
           </span>
         </div>
 
@@ -111,11 +112,14 @@ export function BookingCheckoutClient({ event }: BookingCheckoutClientProps) {
           {/* Colonne gauche : récapitulatif de l'événement */}
           <section className="lg:col-span-5 bg-white rounded-2xl border border-[#e8ecef] overflow-hidden shadow-xs">
             <div className="h-56 w-full bg-[#eef4fd] overflow-hidden">
-              <img
+              <Image
+                width={400}
+                height={200}
                 src={posterSrc}
                 alt={`Affiche de ${event.title}`}
                 onError={() => setPosterSrc(FALLBACK_POSTER)}
                 className="h-full w-full object-cover"
+                loading="eager"
               />
             </div>
 
@@ -252,7 +256,9 @@ export function BookingCheckoutClient({ event }: BookingCheckoutClientProps) {
                   }`}
                 >
                   {!mixxLogoError && (
-                    <img
+                    <Image
+                      width={28}
+                      height={28}
                       src={MIXX_OPERATOR_LOGO}
                       alt="Logo Mixx by Yas"
                       onError={() => setMixxLogoError(true)}

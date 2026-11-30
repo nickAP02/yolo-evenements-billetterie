@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { DbEvent } from "@/lib/supabase";
 import { Navbar } from "@/app/components/Navbar";
 import { EventCard } from "@/app/components/EventCard";
+import Image from "next/image";
 
 interface CatalogClientProps {
   initialEvents: DbEvent[];
@@ -117,7 +118,9 @@ export function CatalogClient({ initialEvents }: CatalogClientProps) {
         <div className="max-w-6xl mx-auto px-5 py-7 flex flex-wrap items-center justify-between gap-4 text-xs text-[#6c727a]">
           <div className="space-y-1 max-w-sm">
             {!logoFailed ? (
-            <img
+            <Image
+              width={48}
+              height={48}
               src={LOGO_SRC}
               alt="Logo YOLO Événements"
               onError={() => setLogoFailed(true)}

@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { DbEvent, formatFcfa } from "@/lib/supabase";
+import { DbEvent } from "@/lib/supabase";
 import { useState } from "react";
-
+import Image from "next/image";
 interface EventCardProps {
   event: DbEvent;
 }
@@ -27,9 +27,12 @@ export function EventCard({ event }: EventCardProps) {
     <article className="event-card overflow-hidden flex flex-col">
       {/* Affiche de l'événement */}
       <div className="relative h-48 w-full bg-[#eef4fd] overflow-hidden">
-        <img
+        <Image
+          width={400}
+          height={200}
           src={imgSrc}
           alt={event.title}
+          onError={() => setImgSrc(LOGO_SRC)}
           className="w-full h-full object-cover"
         />
       </div>

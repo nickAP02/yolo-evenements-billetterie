@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Image from "next/image";
 import { useState } from "react";
 
 interface NavbarProps {
@@ -25,7 +25,9 @@ export function Navbar({
       <div className="max-w-6xl mx-auto px-5 py-3.5 flex flex-wrap items-center justify-between gap-4">
         {/* Logo & Marque YOLO Événements */}
         {!logoFailed ? (
-            <img
+            <Image
+              width={48}
+              height={48}
               src={LOGO_SRC}
               alt="Logo YOLO Événements"
               onError={() => setLogoFailed(true)}

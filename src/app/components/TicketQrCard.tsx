@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { QRCodeSVG } from "qrcode.react";
 import {
@@ -12,6 +12,20 @@ interface TicketQrCardProps {
   ticket: TicketWithDetails;
 }
 
+function buildTicketQrUrl(dossierRef: string, origin: string): string {
+  const cleanRef = dossierRef.trim().toUpperCase();
+  if (!cleanRef) return "";
+
+  const envSiteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/+$/, "");
+  const baseUrl = envSiteUrl || origin.trim().replace(/\/+$/, "");
+
+  if (!baseUrl) {
+    return `/billet/${encodeURIComponent(cleanRef)}`;
+  }
+
+  return `${baseUrl}/billet/${encodeURIComponent(cleanRef)}`;
+}
+
 export function TicketQrCard({ ticket }: TicketQrCardProps) {
   const ticketTypeName = ticket.ticket_types?.name ?? "Ticket standard";
   const personsCount = ticket.ticket_types?.persons_count ?? 1;
@@ -21,6 +35,7 @@ export function TicketQrCard({ ticket }: TicketQrCardProps) {
   const eventVenue = ticket.events?.venue ?? "";
   const eventCity = ticket.events?.city ?? "Lomé, Togo";
 
+  const [origin, setOrigin] = useState("");
   const [paymentRefInput, setPaymentRefInput] = useState(
     ticket.payment_reference ?? ""
   );
@@ -32,38 +47,28 @@ export function TicketQrCard({ ticket }: TicketQrCardProps) {
   const [copiedDossier, setCopiedDossier] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
 
-    async function handleCopyTicketLink() {
-        try {
-            await navigator.clipboard.writeText(window.location.href);
-            setCopiedLink(true);
-            setTimeout(() => setCopiedLink(false), 2000);
-        } catch {
-            setCopiedLink(false);
-        }
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      setOrigin(window.location.origin);
     }
+  }, []);
+
+  async function handleCopyTicketLink() {
+    try {
+      const targetUrl =
+        qrPayload || (typeof window !== "undefined" ? window.location.href : "");
+      if (!targetUrl) return;
+      await navigator.clipboard.writeText(targetUrl);
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      setCopiedLink(false);
+    }
+  }
 
   const qrPayload = useMemo(
-    () =>
-      JSON.stringify({
-        scan_token: ticket.scan_token,
-        dossier_ref: ticket.dossier_ref,
-        event: eventTitle,
-        ticket_type: ticketTypeName,
-        persons_count: personsCount,
-        holder_name: ticket.holder_name,
-        holder_phone: ticket.holder_phone,
-        status: ticket.status,
-      }),
-    [
-      ticket.scan_token,
-      ticket.dossier_ref,
-      eventTitle,
-      ticketTypeName,
-      personsCount,
-      ticket.holder_name,
-      ticket.holder_phone,
-      ticket.status,
-    ]
+    () => buildTicketQrUrl(ticket.dossier_ref, origin),
+    [ticket.dossier_ref, origin]
   );
 
   async function handleCopyDossier() {
@@ -158,33 +163,39 @@ export function TicketQrCard({ ticket }: TicketQrCardProps) {
           </div>
 
           {/* Alerte de sauvegarde avant fermeture (masquée à l'impression) */}
-            <div className="p-3.5 rounded-xl bg-red-100 border border-red-200 text-xs text-red-900 space-y-2 print:hidden">
-                <p className="font-bold">
-                    ⚠️ Sauvegardez ce billet avant de fermer la page
-                </p>
-                <p className="text-[#504535] leading-relaxed">
-                    Enregistrez-le en PDF, faites une capture d&apos;écran ou copiez le lien de
-                    cette page pour pouvoir le présenter à l&apos;entrée.
-                </p>
-                <button
-                    type="button"
-                    onClick={handleCopyTicketLink}
-                    className="px-3 py-1.5 rounded-lg bg-white border border-[#e2e6ea] text-xs font-bold text-[#161c23] hover:border-[#d49b24] transition"
-                >
-                    {copiedLink ? "Lien du billet copié ✓" : "Copier le lien de mon billet"}
-                </button>
-            </div>
+          <div className="p-3.5 rounded-xl bg-red-100 border border-red-200 text-xs text-red-900 space-y-2 print:hidden">
+            <p className="font-bold">
+              ⚠️ Sauvegardez ce billet avant de fermer la page
+            </p>
+            <p className="text-[#504535] leading-relaxed">
+              Enregistrez-le en PDF, faites une capture d&apos;écran ou copiez le lien de
+              cette page pour pouvoir le présenter à l&apos;entrée.
+            </p>
+            <button
+              type="button"
+              onClick={handleCopyTicketLink}
+              className="px-3 py-1.5 rounded-lg bg-white border border-[#e2e6ea] text-xs font-bold text-[#161c23] hover:border-[#d49b24] transition"
+            >
+              {copiedLink ? "Lien du billet copié ✓" : "Copier le lien de mon billet"}
+            </button>
+          </div>
 
           {/* Zone QR Code + identifiants de contrôle */}
           <div className="flex flex-col items-center justify-center py-4 px-5 rounded-2xl bg-[#f7f9ff] border border-[#e8ecef] space-y-3 print:bg-white">
             <div className="p-3 bg-white rounded-xl border border-[#e8ecef]">
-              <QRCodeSVG
-                value={qrPayload}
-                size={196}
-                level="M"
-                bgColor="#ffffff"
-                fgColor="#161c23"
-              />
+              {qrPayload ? (
+                <QRCodeSVG
+                  value={qrPayload}
+                  size={196}
+                  level="M"
+                  bgColor="#ffffff"
+                  fgColor="#161c23"
+                />
+              ) : (
+                <div className="w-[196px] h-[196px] flex items-center justify-center text-xs text-[#6c727a]">
+                  QR code indisponible
+                </div>
+              )}
             </div>
 
             <div className="text-center space-y-1">

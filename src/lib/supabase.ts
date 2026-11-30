@@ -60,6 +60,9 @@ export interface TicketWithDetails extends DbTicket {
 export async function fetchTicketByDossier(
   dossierRef: string
 ): Promise<TicketWithDetails | null> {
+  const cleanedDossier = dossierRef.trim().toUpperCase();
+  if (!cleanedDossier) return null;
+
   const { data, error } = await supabase
     .from("tickets")
     .select(`
@@ -84,8 +87,10 @@ export async function fetchTicketByDossier(
         total_seats
       )
     `)
-    .eq("dossier_ref", dossierRef.trim().toUpperCase())
-    .single();
+    .eq("dossier_ref", cleanedDossier)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
 
   if (error) {
     console.error("Erreur lors du chargement du billet :", error.message);
@@ -127,22 +132,39 @@ export async function updateTicketPaymentReference(
   dossierRef: string,
   paymentReference: string
 ): Promise<boolean> {
+  const cleanedDossier = dossierRef.trim().toUpperCase();
   const cleanedRef = paymentReference.trim();
-  if (!cleanedRef) {
+
+  if (!cleanedDossier || !cleanedRef) {
     return false;
   }
 
-  const { error } = await supabase
-    .from("tickets")
-    .update({ payment_reference: cleanedRef })
-    .eq("dossier_ref", dossierRef.trim().toUpperCase());
+  try {
+    const response = await fetch("/api/tickets/payment-reference", {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        dossier_ref: cleanedDossier,
+        payment_reference: cleanedRef,
+      }),
+    });
 
-  if (error) {
-    console.error("Erreur mise à jour référence paiement :", error.message);
+    if (!response.ok) {
+      const payload = await response.json().catch(() => null);
+      console.error(
+        "Erreur mise à jour référence paiement :",
+        payload?.error ?? response.statusText
+      );
+      return false;
+    }
+
+    return true;
+  } catch (err) {
+    console.error("Erreur réseau mise à jour référence paiement :", err);
     return false;
   }
-
-  return true;
 }
 
 export async function createOrReusePendingTicket(input: CreateTicketInput) {

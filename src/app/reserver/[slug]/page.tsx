@@ -47,7 +47,7 @@ async function EventBookingLoader({
 
 export default function ReserveEventPage({ params }: ReservePageProps) {
   return (
-    <Suspense fallback={<div className="p-8 text-sm">Chargement de l'événement...</div>}>
+    <Suspense fallback={<div className="p-8 text-sm">Chargement de l&apos;événement...</div>}>
       <EventBookingLoader paramsPromise={params} />
     </Suspense>
   );
