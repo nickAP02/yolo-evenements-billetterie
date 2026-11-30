@@ -39,3 +39,17 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Dépendances & builds Next.js
+node_modules/
+.next/
+out/
+
+# Variables d'environnement et secrets
+.env*
+!.env.example
+
+# Logs et fichiers système
+*.log
+npm-debug.log*
+.DS_Store

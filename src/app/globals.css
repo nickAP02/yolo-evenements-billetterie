@@ -1,26 +1,47 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-plus-jakarta), system-ui, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+:root {
+  --surface: #f7f9ff;
+  --surface-card: #ffffff;
+  --surface-subtle: #fafafa;
+  --on-surface: #161c23;
+  --on-surface-variant: #504535;
+  --muted: #6c727a;
+  --outline: #e8ecef;
+  --primary: #d49b24;
+  --primary-hover: #e5a93c;
+  --secondary: #5ac244;
+  --tertiary: #f06b52;
+  --shadow-card: 0 4px 20px -2px rgba(212, 155, 36, 0.04),
+    0 2px 6px -1px rgba(108, 114, 122, 0.05);
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+.event-card {
+  background-color: var(--surface-card);
+  border: 1px solid var(--outline);
+  border-radius: 1rem;
+  box-shadow: var(--shadow-card);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.event-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 32px -4px rgba(212, 155, 36, 0.08),
+    0 4px 12px -2px rgba(108, 114, 122, 0.06);
+}
+
+.btn-primary-gold {
+  background: linear-gradient(135deg, #e5a93c 0%, #d49b24 100%);
+  color: #ffffff;
+  border-radius: 0.75rem;
+  font-weight: 700;
+  box-shadow: 0 6px 16px rgba(212, 155, 36, 0.25);
+}
+
+.btn-primary-gold:hover {
+  filter: brightness(1.04);
 }
