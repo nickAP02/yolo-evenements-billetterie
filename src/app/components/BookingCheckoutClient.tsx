@@ -41,22 +41,56 @@ export function BookingCheckoutClient({ event }: BookingCheckoutClientProps) {
 
   // Nettoyage du numéro saisi pour constituer le code USSD : *145*1*Montant*Numéro#
   const cleanedPhone = holderPhone.replace(/\s+/g, "").trim();
-  const ussdCode = `*145*1*${amountFcfa}*70673232*CODE SECRET#`;
+  const ussdCode = `*145*1*${amountFcfa}*70673232#`;
 
   const [copiedUssd, setCopiedUssd] = useState(false);
+  const [hasCopiedUssd, setHasCopiedUssd] = useState(false);
 
-    async function handleCopyUssd() {
-        try {
-            await navigator.clipboard.writeText(ussdCode);
-            setCopiedUssd(true);
-            setTimeout(() => setCopiedUssd(false), 2000);
-        } catch {
-            setCopiedUssd(false);
-        }
+  const hasSelectedTicketType =
+  ticketTypes.length === 0 || Boolean(selectedTypeId);
+
+  const isFormReady = hasSelectedTicketType && holderName.trim().length > 0 && cleanedPhone.length > 0 && hasCopiedUssd;
+
+  async function copyUssdToClipboard(code: string): Promise<boolean> {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(code);
+        return true;
+      }
+
+      const textarea = document.createElement("textarea");
+      textarea.value = code;
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.select();
+      const ok = document.execCommand("copy");
+      document.body.removeChild(textarea);
+      return ok;
+    } catch {
+      return false;
     }
+  }
+
+  async function handleCopyUssd() {
+    const ok = await copyUssdToClipboard(ussdCode);
+    if (ok) {
+      setCopiedUssd(true);
+      setHasCopiedUssd(true);
+      window.setTimeout(() => setCopiedUssd(false), 2000);
+    } else {
+      setCopiedUssd(false);
+    }
+  }
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (!isFormReady) {
+      setErrorMessage(
+        "Veuillez remplir tous les champs et payez avant de continuer."
+      );
+      return;
+    }
     if (isSubmittingRef.current) return;
 
     setErrorMessage(null);
@@ -147,6 +181,13 @@ export function BookingCheckoutClient({ event }: BookingCheckoutClientProps) {
           >
             {/* 1. Choix du type de ticket */}
             <div className="space-y-2.5">
+              <div className="p-3.5 rounded-xl bg-red-50 border border-red text-xs text-red-600 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                    <p className="font-semibold text-[#161c23]">
+                    Après avoir effectuer le paiement, revenez ici pour cliquer sur le bouton valider le paiement
+                    </p>
+                </div>
+              </div>
               <h2 className="text-base font-bold text-[#161c23]">
                 1. Choisissez votre type de ticket
               </h2>
@@ -248,7 +289,11 @@ export function BookingCheckoutClient({ event }: BookingCheckoutClientProps) {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <button
                   type="button"
-                  onClick={() => setOperator("mixx")}
+                  onClick={() => {
+                    setOperator("mixx");
+                    handleCopyUssd();
+                    window.location.href = `tel:${encodeURIComponent(ussdCode)}`;
+                  }}
                   className={`w-full py-3 px-4 rounded-xl border text-sm font-bold transition flex items-center justify-center gap-2.5 ${
                     operator === "mixx"
                       ? "border-[#5ac244] bg-[#e9f9e6] text-[#0d6e00]"
@@ -268,24 +313,6 @@ export function BookingCheckoutClient({ event }: BookingCheckoutClientProps) {
                   <span>Mixx by Yas</span>
                 </button>
               </div>
-
-              <div className="p-3.5 rounded-xl bg-[#f7f9ff] border border-[#e8ecef] text-xs text-[#504535] space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                    <p className="font-semibold text-[#161c23]">
-                    Code USSD de référence Mixx by Yas
-                    </p>
-                    <button
-                    type="button"
-                    onClick={handleCopyUssd}
-                    className="px-2.5 py-1 rounded-lg bg-white border border-[#e2e6ea] text-[11px] font-bold text-[#161c23] hover:border-[#d49b24] transition"
-                    >
-                    {copiedUssd ? "Copié ✓" : "Copier"}
-                    </button>
-                </div>
-                <p className="font-mono text-sm font-bold text-[#161c23] break-all">
-                    {ussdCode}
-                </p>
-                </div>
             </div>
 
             {errorMessage && (
@@ -308,12 +335,12 @@ export function BookingCheckoutClient({ event }: BookingCheckoutClientProps) {
 
               <button
                 type="submit"
-                disabled={submitting}
+                disabled={ !isFormReady || submitting}
                 className="px-6 py-3 rounded-xl bg-[#5ac244] text-white text-sm font-bold hover:brightness-95 disabled:opacity-60 transition"
               >
                 {submitting
                   ? "Création du ticket..."
-                  : `Payer ${amountFcfa.toLocaleString("fr-FR")} FCFA`}
+                  : `Valider le paiement`}
               </button>
             </div>
           </form>
